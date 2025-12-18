@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>EduRush — Quiz App</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --panel:#ffffff; --muted:#6b7280; --accent:#7c3aed; --accent2:#2dd4bf;
+    --card-shadow: 0 8px 30px rgba(2,6,23,0.06);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+    background:linear-gradient(180deg,var(--bg),#eef3fb);
+    color:#071126;
+  }
+  .container{max-width:1100px;margin:28px auto;padding:18px}
+  header{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;padding:14px;border-radius:12px;box-shadow:var(--card-shadow)}
+  header .brand{font-weight:800;font-size:18px}
+  header .greet{font-size:14px;opacity:.95}
+  main{margin-top:18px}
+  .views > section{display:none}
+  .views > section.active{display:block}
+  .card{background:var(--panel);padding:14px;border-radius:12px;box-shadow:var(--card-shadow)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+  .course-card{cursor:pointer;border-radius:10px;padding:16px;background:linear-gradient(180deg,#fff,#fbfcff);box-shadow:0 8px 24px rgba(2,6,23,0.04);transition:transform .15s}
+  .course-card:hover{transform:translateY(-6px)}
+  .small{color:var(--muted);font-size:13px}
+  .btn{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:700}
+  .btn-ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);padding:8px 12px;border-radius:10px;cursor:pointer}
+  .topic-row{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(0,0,0,0.02),transparent)}
+  #quizBox{margin-top:10px}
+  .option-button{display:block;width:100%;text-align:left;padding:12px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);margin:8px 0;background:#fff;cursor:pointer}
+  .option-button:hover{background:#f3f7ff}
+  .progress{font-size:14px;color:var(--muted);margin-bottom:6px}
+  .result-card{padding:18px;border-radius:12px;background:linear-gradient(180deg,#fff,#f7fbff);box-shadow:var(--card-shadow)}
+  footer{margin-top:24px;text-align:center;color:var(--muted);font-size:13px}
+  @media(max-width:800px){
+    header{flex-direction:column;gap:10px}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">EduRush</div>
+      <div class="greet" id="greeting">Welcome, Guest</div>
+    </header>
+
+    <main>
+      <div class="views">
+
+        <!-- Welcome -->
+        <section id="view-welcome" class="active">
+          <div class="card">
+            <h2 style="margin:0 0 8px 0">Welcome to EduRush</h2>
+            <p class="small" style="margin:0 0 12px 0">Enter your name and press Continue to start.</p>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input id="inputName" type="text" placeholder="Your name" style="padding:10px;border-radius:8px;border:1px solid #e6e9ef;flex:1" />
+              <button id="btnContinue" class="btn">Continue</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Courses -->
+        <section id="view-courses">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div>
+              <h2 style="margin:0">Courses</h2>
+              <div class="small">Choose a main course to see its subjects</div>
+            </div>
+            <div>
+              <button id="btnToWelcome" class="btn-ghost">Back</button>
+            </div>
+          </div>
+
+          <div class="grid" id="coursesGrid"></div>
+        </section>
+
+        <!-- Subjects -->
+        <section id="view-subjects">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <div>
+              <h2 id="subjectsTitle" style="margin:0">Course</h2>
+              <div class="small" id="subjectsDesc"></div>
+            </div>
+            <div>
+              <button id="btnBackToCourses" class="btn-ghost">Back to Courses</button>
+            </div>
+          </div>
+
+          <div id="topicsList" class="card"></div>
+        </section>
+
+        <!-- Quiz -->
+        <section id="view-quiz">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+            <div style="flex:1">
+              <h3 id="quizTitle" style="margin:0 0 6px 0">Quiz</h3>
+              <div class="small progress" id="quizProgress">Question 1/10</div>
+              <div id="quizBox" class="card"></div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <button id="btnPrev" class="btn-ghost">Back to Subjects</button>
+              </div>
+            </div>
+            <aside style="width:260px">
+              <div class="card">
+                <div style="font-weight:800">Quiz Info</div>
+                <div class="small" style="margin-top:8px">10 questions — 4 choices each. Your score will show at the end.</div>
+                <div style="margin-top:10px"><div id="liveScore" class="small">Score: 0</div></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Result -->
+        <section id="view-result">
+          <div class="result-card">
+            <h2>Results</h2>
+            <p id="resultScore" class="small"></p>
+            <h3 id="resultPercent" style="margin-top:6px"></h3>
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button id="resultToCourses" class="btn">Back to Courses</button>
+              <button id="resultToSubjects" class="btn-ghost">Back to Subjects</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+      <footer>
+        <div class="small">EduRush — Local demo. Works in VS Code / browser.</div>
+      </footer>
+    </main>
+  </div>
+
+<script>
+/* ------------------------------
+   FULL QUESTION BANK (keys match course-subject)
+   ------------------------------ */
+const QUESTION_BANK = {
+  "math-alg1": [
+    { q: "What is the solution to 2x + 3 = 11?", a:["x = 3","x = 4","x = 5","x = 6"], c:1 },
+    { q: "Which is a linear equation?", a:["y = 2x + 5","y = x² - 1","y = 3/x","y = √x"], c:0 },
+    { q: "Solve: 5x - 10 = 0", a:["x = -2","x = 0","x = 1","x = 2"], c:3 },
+    { q: "Which is the slope in y = 7x - 4?", a:["-4","7","4","-7"], c:1 },
+    { q: "What is 3(2x + 1)?", a:["6x + 1","6x + 3","5x + 3","3x + 6"], c:1 },
+    { q: "Which represents a function?", a:["(1,2),(1,3)","(2,3),(3,4)","x² + y² = 25","x = y²"], c:1 },
+    { q: "Solve: x/4 = 3", a:["x = 7","x = 10","x = 12","x = 15"], c:2 },
+    { q: "Simplify: 2(x + 5)", a:["2x + 10","2x + 5","x + 10","10x + 2"], c:0 },
+    { q: "Which is in slope-intercept form?", a:["Ax + By = C","y = mx + b","x² + y² = r²","y - y₁ = m(x - x₁)"], c:1 },
+    { q: "Find y when x = 2 in y = 4x - 1", a:["7","3","-7","8"], c:0 }
+  ],
+  "math-geo": [
+    { q: "Sum of angles in a triangle?", a:["90°","180°","270°","360°"], c:1 },
+    { q: "A right angle measures:", a:["30°","45°","90°","120°"], c:2 },
+    { q: "Area of a circle?", a:["2πr","πr²","πd","r²"], c:1 },
+    { q: "Perimeter of a square with side 4?", a:["8","12","16","20"], c:2 },
+    { q: "Parallel lines have:", a:["same slope","different slopes","no slope","undefined slope"], c:0 },
+    { q: "A shape with 5 sides is:", a:["Hexagon","Pentagon","Heptagon","Octagon"], c:1 },
+    { q: "Interior angles of a square?", a:["45°","60°","90°","120°"], c:2 },
+    { q: "Volume of a cube (side = 3)?", a:["9","18","27","36"], c:2 },
+    { q: "π approximately equals:", a:["2.14","3.14","3.41","4.13"], c:1 },
+    { q: "Opposite angles in a parallelogram are:", a:["Equal","Different","Random","Always 90°"], c:0 }
+  ],
+  "math-alg2": [
+    { q: "Solve: x² = 49", a:["x = 7","x = ±7","x = -7","x = 14"], c:1 },
+    { q: "Which is exponential?", a:["y = 2x","y = x²","y = 2^x","y = √x"], c:2 },
+    { q: "Simplify: (x + 2)(x - 2)", a:["x² + 4","x² - 4","x² - 2","x² + 2"], c:1 },
+    { q: "Solve: 3x - 5 = 10", a:["3","4","5","6"], c:1 },
+    { q: "Simplify: √81", a:["7","8","9","10"], c:2 },
+    { q: "Log₁₀(100) = ?", a:["1","2","3","10"], c:1 },
+    { q: "Which is a polynomial?", a:["3/x","x² - 3x + 1","√x","1/x²"], c:1 },
+    { q: "Solve: x - 4 = 12", a:["16","8","4","12"], c:0 },
+    { q: "Which is quadratic?", a:["y = x","y = x²","y = √x","y = 1/x"], c:1 },
+    { q: "Vertex form is:", a:["y = mx + b","y = a(x-h)² + k","Ax + By = C","y = x² - 1"], c:1 }
+  ],
+  "math-pre": [
+    { q: "sin(90°) = ?", a:["0","1","-1","Undefined"], c:1 },
+    { q: "cos(0°) = ?", a:["0","1","-1","Undefined"], c:1 },
+    { q: "Derivative of x² is?", a:["x","2x","x²","2"], c:1 },
+    { q: "Which is a trig function?", a:["tan","log","sqrt","abs"], c:0 },
+    { q: "Which is an inverse function?", a:["sin","cos","ln","arcsin"], c:3 },
+    { q: "tan(45°) = ?", a:["0","1","-1","Undefined"], c:1 },
+    { q: "If f(x)=3x, f(2) = ?", a:["3","5","6","9"], c:2 },
+    { q: "Domain of √x is:", a:["All real","x ≥ 0","x ≤ 0","x ≠ 0"], c:1 },
+    { q: "lim x→0 of x = ?", a:["0","1","undefined","infinity"], c:0 },
+    { q: "sec(x) = ?", a:["1/sin x","1/cos x","sin/cos","cos/sin"], c:1 }
+  ],
+  // Science
+  "science-bio":[
+    { q:"DNA stands for?", a:["Data Network","Deoxyribonucleic Acid","Dual Nitrogen Acid","None"], c:1},
+    { q:"Cell is:", a:["Living unit","Organ","Blood","Muscle"], c:0},
+    { q:"Plants make food by:", a:["Respiration","Photosynthesis","Digestion","Evaporation"], c:1},
+    { q:"Humans breathe:", a:["O2","CO2","H2O","N2"], c:0},
+    { q:"Brain controls:", a:["Heart","Muscles","Body","Nerves"], c:2},
+    { q:"Blood color:", a:["Blue","Red","Green","Yellow"], c:1},
+    { q:"Organ that pumps blood:", a:["Lungs","Brain","Heart","Kidney"], c:2},
+    { q:"Plants need:", a:["Light","Water","CO2","All"], c:3},
+    { q:"Human skeleton:", a:["200 bones","206 bones","150 bones","100 bones"], c:1},
+    { q:"Cell energy maker:", a:["Nucleus","Ribosome","Mitochondria","Vacuole"], c:2}
+  ],
+  "science-chem":[
+    { q:"Water formula?", a:["H2O","CO2","O2","Na"], c:0},
+    { q:"Protons are in:", a:["Nucleus","Orbit","Shell","Air"], c:0},
+    { q:"pH < 7 is:", a:["Base","Acid","Neutral","Salt"], c:1},
+    { q:"Atomic number shows:", a:["Protons","Neutrons","Electrons","Mass"], c:0},
+    { q:"Salt formula?", a:["NaCl","H2O","CO","Fe"], c:0},
+    { q:"Fire needs:", a:["Fuel","Oxygen","Heat","All"], c:3},
+    { q:"Solid→Liquid:", a:["Freeze","Melt","Boil","Condense"], c:1},
+    { q:"CO2 is:", a:["Carbon Dioxide","Carbon Water","Oxygen","Nitrogen"], c:0},
+    { q:"Boiling point of water:", a:["50°C","70°C","90°C","100°C"], c:3},
+    { q:"Electrons charge:", a:["Positive","Negative","Neutral","None"], c:1}
+  ],
+  "science-phys":[
+    { q:"Gravity force by:", a:["Newton","Einstein","Tesla","Edison"], c:0},
+    { q:"Speed formula:", a:["d/t","t/d","d×t","d+t"], c:0},
+    { q:"Light speed:", a:["3×10⁸ m/s","100 m/s","10⁵ m/s","1 m/s"], c:0},
+    { q:"Energy unit:", a:["Newton","Joule","Watt","Volt"], c:1},
+    { q:"Force:", a:["m×v","m×a","v×t","a÷m"], c:1},
+    { q:"Friction:", a:["Push","Pull","Opposes motion","None"], c:2},
+    { q:"Earth orbits:", a:["Moon","Mars","Sun","Venus"], c:2},
+    { q:"Electric current:", a:["Water","Charge flow","Heat","Gas"], c:1},
+    { q:"Power:", a:["Energy/time","Force/time","Mass/time","None"], c:0},
+    { q:"Unit of power:", a:["Joule","Newton","Watt","Volt"], c:2}
+  ],
+  // English
+  "eng-lit":[
+    { q:"Main idea means:", a:["Detail","Central point","Character name","Ending"], c:1},
+    { q:"Simile uses:", a:["Like/As","Is","Of","For"], c:0},
+    { q:"Theme means:", a:["Message","Setting","Character","Title"], c:0},
+    { q:"Author writes to:", a:["Eat","Explain/Entertain/Persuade","Sleep","Call"], c:1},
+    { q:"Metaphor?", a:["Comparison","Fact","Formula","Equation"], c:0},
+    { q:"Tone?", a:["Author emotion","Plot","Scene","Ending"], c:0},
+    { q:"Fiction?", a:["Fake story","True story","Math","Science"], c:0},
+    { q:"Nonfiction?", a:["Fake","Real","Poetry","Drama"], c:1},
+    { q:"Dialogue?", a:["Talking","Running","Eating","Walking"], c:0},
+    { q:"Plot?", a:["Story events","Location","Timing","Author name"], c:0}
+  ],
+  // History
+  "hist-world":[
+    { q:"WW2 began in:", a:["1914","1939","1945","1920"], c:1},
+    { q:"Pyramids are in:", a:["India","China","Egypt","Turkey"], c:2},
+    { q:"Roman Empire located in:", a:["Europe","Asia","Africa","America"], c:0},
+    { q:"Cold War was:", a:["USA vs USSR","USA vs China","UK vs Germany","France vs Italy"], c:0},
+    { q:"First President of USA:", a:["Lincoln","Washington","Adams","Jefferson"], c:1},
+    { q:"Ancient writing system:", a:["Cuneiform","Binary","Arabic","Greek"], c:0},
+    { q:"Who invented lightbulb?", a:["Edison","Newton","Einstein","Tesla"], c:0},
+    { q:"Great Wall is in:", a:["India","China","Japan","Korea"], c:1},
+    { q:"WW1 started:", a:["1914","1930","1900","1940"], c:0},
+    { q:"Columbus discovered America:", a:["1492","1500","1600","1300"], c:0}
+  ],
+  // CS
+  "cs-py":[
+    { q:"Python is:", a:["Compiled","Interpreted","Hardware","OS"], c:1},
+    { q:"Print command:", a:["echo()","print()","show()","log()"], c:1},
+    { q:"Variable stores:", a:["Data","Electricity","Internet","Battery"], c:0},
+    { q:"List written as:", a:["[]","()", "{}","<>"], c:0},
+    { q:"Loop keyword:", a:["for","if","else","def"], c:0},
+    { q:"Function defined with:", a:["make","def","fun","new"], c:1},
+    { q:"Indentation means:", a:["Spaces","Color","Sound","Speed"], c:0},
+    { q:"Boolean values:", a:["Yes/No","True/False","1/2","Up/Down"], c:1},
+    { q:"Operator for add:", a:["×","-","+","/"], c:2},
+    { q:"String uses:", a:["()","[]","{}","\"\""], c:3}
+  ]
+};
+
+/* ------------------------------
+   APP STATE & ELEMENTS
+   ------------------------------ */
+const E = {
+  views: {
+    welcome: document.getElementById("view-welcome"),
+    courses: document.getElementById("view-courses"),
+    subjects: document.getElementById("view-subjects"),
+    quiz: document.getElementById("view-quiz"),
+    result: document.getElementById("view-result")
+  },
+  coursesGrid: document.getElementById("coursesGrid"),
+  topicsList: document.getElementById("topicsList"),
+  subjectsTitle: document.getElementById("subjectsTitle"),
+  subjectsDesc: document.getElementById("subjectsDesc"),
+  greeting: document.getElementById("greeting"),
+  inputName: document.getElementById("inputName"),
+  quizBox: document.getElementById("quizBox"),
+  quizProgress: document.getElementById("quizProgress"),
+  quizTitle: document.getElementById("quizTitle"),
+  liveScore: document.getElementById("liveScore"),
+  resultScore: document.getElementById("resultScore"),
+  resultPercent: document.getElementById("resultPercent")
+};
+
+let APP = {
+  name: localStorage.getItem("edurush_name") || "",
+  currentCourse: null,
+  currentSubjectKey: null,
+  quizList: [],
+  index: 0,
+  correct: 0
+};
+
+/* ------------------------------
+   COURSES & SUBJECTS (for menu)
+   ------------------------------ */
+const COURSES = [
+  { id:"math", name:"Math", desc:"Algebra, Geometry, Pre-Calculus", subjects:[
+      { id:"alg1", key:"math-alg1", title:"Algebra 1" },
+      { id:"geo", key:"math-geo", title:"Geometry" },
+      { id:"alg2", key:"math-alg2", title:"Algebra 2" },
+      { id:"pre", key:"math-pre", title:"Pre-Calculus" }
+  ]},
+  { id:"science", name:"Science", desc:"Biology, Chemistry, Physics", subjects:[
+      { id:"bio", key:"science-bio", title:"Biology" },
+      { id:"chem", key:"science-chem", title:"Chemistry" },
+      { id:"phys", key:"science-phys", title:"Physics" }
+  ]},
+  { id:"english", name:"English", desc:"Literature & reading", subjects:[
+      { id:"lit", key:"eng-lit", title:"Literature" }
+  ]},
+  { id:"history", name:"History", desc:"World history topics", subjects:[
+      { id:"world", key:"hist-world", title:"World History" }
+  ]},
+  { id:"cs", name:"Computer Science", desc:"Python basics", subjects:[
+      { id:"py", key:"cs-py", title:"Python" }
+  ]}
+];
+
+/* ------------------------------
+   UTIL / VIEW SWITCH
+   ------------------------------ */
+function show(viewName){
+  Object.values(E.views).forEach(v=>v.classList.remove("active"));
+  E.views[viewName].classList.add("active");
+}
+
+function init(){
+  // greet if saved
+  if(APP.name) {
+    E.greeting = document.getElementById("greeting").textContent = "Welcome, "+APP.name;
+    E.inputName.value = APP.name;
+  }
+  renderCourses();
+  show("welcome");
+}
+
+/* ------------------------------
+   Welcome actions
+   ------------------------------ */
+document.getElementById("btnContinue").addEventListener("click", ()=>{
+  const nm = E.inputName.value.trim();
+  if(!nm) return alert("Please enter your name.");
+  APP.name = nm;
+  localStorage.setItem("edurush_name", nm);
+  E.greeting = document.getElementById("greeting").textContent = "Welcome, "+nm;
+  show("courses");
+});
+document.getElementById("btnToWelcome").addEventListener("click", ()=> show("welcome"));
+document.getElementById("btnBackToCourses").addEventListener("click", ()=> show("courses"));
+
+/* ------------------------------
+   Render courses + subjects
+   ------------------------------ */
+function renderCourses(){
+  E.coursesGrid.innerHTML = "";
+  COURSES.forEach(c=>{
+    const card = document.createElement("div");
+    card.className = "course-card card";
+    card.innerHTML = `<div style="font-weight:800">${c.name}</div><div class="small">${c.desc}</div>`;
+    card.onclick = ()=> openCourse(c);
+    E.coursesGrid.appendChild(card);
+  });
+}
+function openCourse(course){
+  APP.currentCourse = course;
+  E.subjectsTitle.textContent = course.name;
+  E.subjectsDesc.textContent = course.desc;
+  E.topicsList.innerHTML = "";
+  course.subjects.forEach(s=>{
+    const row = document.createElement("div");
+    row.className = "topic-row";
+    row.innerHTML = `<div><strong>${s.title}</strong><div class="small">${s.key}</div></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost" onclick="addSelection('${s.key}','${s.title}')">Select</button>
+        <button class="btn" onclick="startQuizFromMenu('${s.key}','${s.title}')">Start Quiz</button>
+      </div>`;
+    E.topicsList.appendChild(row);
+  });
+  show("subjects");
+}
+function addSelection(key,title){
+  APP.selections = APP.selections || [];
+  if(!APP.selections.includes(title)) APP.selections.push(title);
+  localStorage.setItem("edurush_sel", JSON.stringify(APP.selections));
+  alert(title+" added to selections.");
+}
+
+/* ------------------------------
+   Start quiz (loads questions & UI)
+   ------------------------------ */
+function startQuizFromMenu(key,title){
+  APP.currentSubjectKey = key;
+  APP.quizList = QUESTION_BANK[key] ? [...QUESTION_BANK[key]] : [];
+  if(!APP.quizList || APP.quizList.length < 10){
+    // if less than 10 questions, still proceed but warn
+    console.warn("Quiz list < 10:", key);
+  }
+  // ensure exactly 10 questions: if more, shuffle and take 10; if less, take what we have
+  APP.quizList = shuffleArray(APP.quizList).slice(0,10);
+  APP.index = 0;
+  APP.correct = 0;
+  updateLiveScore();
+  loadQuestion();
+  show("quiz");
+  E.quizTitle.textContent = title+" — Quiz";
+}
+
+/* ------------------------------
+   Question rendering & flow
+   ------------------------------ */
+function loadQuestion(){
+  const q = APP.quizList[APP.index];
+  E.quizProgress.textContent = `Question ${APP.index+1} / ${APP.quizList.length}`;
+  // build question UI
+  E.quizBox.innerHTML = "";
+  const qEl = document.createElement("div");
+  qEl.style.marginBottom = "12px";
+  qEl.innerHTML = `<div style="font-weight:700">${q.q}</div>`;
+  E.quizBox.appendChild(qEl);
+
+  const opts = document.createElement("div");
+  q.a.forEach((opt,i)=>{
+    const b = document.createElement("button");
+    b.className = "option-button";
+    b.innerText = opt;
+    b.onclick = ()=> {
+      // mark correct
+      if(i === q.c) APP.correct++;
+      APP.index++;
+      updateLiveScore();
+      if(APP.index >= APP.quizList.length) finishQuiz();
+      else loadQuestion();
+    };
+    opts.appendChild(b);
+  });
+  E.quizBox.appendChild(opts);
+}
+
+function updateLiveScore(){
+  E.liveScore.textContent = `Score: ${APP.correct}`;
+}
+
+/* ------------------------------
+   Finish & Results
+   ------------------------------ */
+function finishQuiz(){
+  E.resultScore.textContent = `Correct: ${APP.correct} / ${APP.quizList.length}`;
+  const percent = Math.round((APP.correct / APP.quizList.length) * 100);
+  E.resultPercent.textContent = `Score: ${percent}%`;
+  show("result");
+}
+
+/* ------------------------------
+   Utilities
+   ------------------------------ */
+function shuffleArray(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+/* ------------------------------
+   Result buttons
+   ------------------------------ */
+document.getElementById("resultToCourses").addEventListener("click", ()=> show("courses"));
+document.getElementById("resultToSubjects").addEventListener("click", ()=> {
+  // reopen current course's subjects if set
+  if(APP.currentCourse) openCourse(APP.currentCourse);
+  else show("courses");
+});
+
+/* ------------------------------
+   Init app
+   ------------------------------ */
+init();
+</script>
+</body>
+</html>
